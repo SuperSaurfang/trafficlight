@@ -6,7 +6,7 @@ using TrafficLightLib.Helpers;
 
 namespace TrafficLightLib;
 
-public class PedestrainLightController : IDisposable
+public class PedestrianLightController : IDisposable
 {
     private PedestrainLight PedestrainLight { get; }
 
@@ -16,7 +16,7 @@ public class PedestrainLightController : IDisposable
     private bool isDisposed = false;
 
 
-    public PedestrainLightController(PedestrainLight pedestrainLight)
+    public PedestrianLightController(PedestrainLight pedestrainLight)
     {
         PedestrainLight = pedestrainLight;
         ControllerGuid = Guid.NewGuid();
@@ -61,14 +61,11 @@ public class PedestrainLightController : IDisposable
         switch (args.ChangeType)
         {
             case PinEventTypes.Falling:
-                PedestrainLight.Button.IsPressed = false;
                 break;
             case PinEventTypes.Rising:
-                PedestrainLight.Button.IsPressed = true;
                 break;
             case PinEventTypes.None:
             default:
-                PedestrainLight.Button.IsPressed = false;
                 break;
         }
         controller.Write(PedestrainLight.GreenSignal.Pin, PinValue.High);

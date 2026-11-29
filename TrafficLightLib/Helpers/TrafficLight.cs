@@ -7,18 +7,18 @@
     public class TrafficLight
     {
         /// <summary>
-        /// Creates a new Trafficlight, with the specified pin numbers
+        /// Creates a new Trafficlight, with the specified pin
         /// </summary>
-        /// <param name="redPin">the pin number for the red led</param>
-        /// <param name="yellowPin">the pin number for the yellow led</param>
-        /// <param name="greenPin">the pin number for the green led</param>
+        /// <param name="redPin">the pin for the red led</param>
+        /// <param name="yellowPin">the pin for the yellow led</param>
+        /// <param name="greenPin">the pin for the green led</param>
       public TrafficLight(int redPin, int yellowPin, int greenPin)
       {
-        RedSignal = new Signal(SignalColor.Red, false, redPin);
+        RedSignal = new Signal(SignalColor.Red, redPin);
 
-        YellowSignal = new Signal(SignalColor.Yellow, false, yellowPin);
+        YellowSignal = new Signal(SignalColor.Yellow, yellowPin);
 
-        GreenSignal = new Signal(SignalColor.Green, false, greenPin);
+        GreenSignal = new Signal(SignalColor.Green, greenPin);
       }
       public Signal RedSignal { get; }
       public Signal YellowSignal { get; }

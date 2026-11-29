@@ -4,16 +4,13 @@ namespace TrafficLightLib.Helpers;
 
 public class Button
 {
-    public Button(int pin) 
+    public Button(int pin, ButtonType buttonType) 
     {
-        
-        IsPressed = false;
+        ButtonType = buttonType;
         Pin = pin;
     }
     
-    public Guid Id { get; } = Guid.NewGuid();
-
-    public bool  IsPressed { get; set; }
+    public ButtonType ButtonType { get; }
 
     public int Pin { get; }
 }
