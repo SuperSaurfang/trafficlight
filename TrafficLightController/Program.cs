@@ -1,29 +1,29 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TrafficLightLib;
+using TrafficLightLib.Helpers;
 
-namespace TrafficLightControllerExec
+namespace TrafficLightController
 {
     class Program
     {
         static async Task Main(string[] args)
         {
-            TrafficLight trafficLight = new TrafficLight(4, 3, 2);
-            TrafficLight trafficLight1 = new TrafficLight(18, 15, 14);
-            TrafficLight trafficLight2 = new TrafficLight(22, 27, 17);
-            TrafficLight trafficLight3 = new TrafficLight(11, 9, 10);
+            var trafficLight = new TrafficLight(4, 3, 2);
+            var trafficLight1 = new TrafficLight(18, 15, 14);
+            var trafficLight2 = new TrafficLight(22, 27, 17);
+            var trafficLight3 = new TrafficLight(11, 9, 10);
 
             Console.WriteLine("Welcome to traffic light controller");
 
-            using(var trafficLightController = new TrafficLightController(trafficLight3, TrafficPhase.RedPhase))
+            using(var trafficLightController = new TrafficLightLib.TrafficLightController(trafficLight3, TrafficPhase.RedPhase))
             {
-                trafficLightController.TrafficLightStatusMessageEvent += StatusMessageEvent;
+                trafficLightController.TrafficLightStatusMessageHandler += StatusMessageEvent;
                 Console.WriteLine("Initial Staus:");
                 PrintStatus(trafficLightController);
                 Console.WriteLine("Start task");
-                CancellationTokenSource tokenSource = new CancellationTokenSource();
+                var tokenSource = new CancellationTokenSource();
                 var task = trafficLightController.StartTrafficLight(tokenSource.Token);
                 
                 Console.CancelKeyPress += (object sender, ConsoleCancelEventArgs args) =>
@@ -48,7 +48,7 @@ namespace TrafficLightControllerExec
             Console.WriteLine($"Controller: {args.ControllerGuid} send message: {args.Message} and has phase: {args.TrafficPhase}");
         }
 
-        private static void PrintStatus(TrafficLightController controller)
+        private static void PrintStatus(TrafficLightLib.TrafficLightController controller)
         {
             Console.WriteLine($"Redsignal: {controller.TrafficLight.RedSignal.Status}");
             Console.WriteLine($"Yellowsignal: {controller.TrafficLight.YellowSignal.Status}");

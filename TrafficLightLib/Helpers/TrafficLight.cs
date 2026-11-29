@@ -1,4 +1,4 @@
-﻿namespace TrafficLightLib
+﻿namespace TrafficLightLib.Helpers
 {
 
     /// <summary>

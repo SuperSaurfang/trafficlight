@@ -1,34 +1,77 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Device.Gpio;
 using System.Text;
+using System.Device.Gpio;
+using TrafficLightLib.Helpers;
 
-namespace TrafficLightLib
+namespace TrafficLightLib;
+
+public class PedestrainLightController : IDisposable
 {
-    public sealed class PedestrainLightController : PedestrainLightControllerBase
-    {
-        public PedestrainLightController(PedestrainLight pedestrainLight)
-            : base(pedestrainLight)
-        {
-        }
+    private PedestrainLight PedestrainLight { get; }
 
-        public override void PinChangeEvent(object sender, PinValueChangedEventArgs args)
+    public Guid ControllerGuid { get; }
+
+    private GpioController controller;
+    private bool isDisposed = false;
+
+
+    public PedestrainLightController(PedestrainLight pedestrainLight)
+    {
+        PedestrainLight = pedestrainLight;
+        ControllerGuid = Guid.NewGuid();
+        controller = new GpioController();
+        SetupPin();
+
+        controller.Write(PedestrainLight.RedSignal.Pin, PinValue.High);
+        controller.Write(PedestrainLight.GreenSignal.Pin, PinValue.Low);
+    }
+
+    protected void SetupPin()
+    {
+        controller.OpenPin(PedestrainLight.RedSignal.Pin, PinMode.Output);
+        controller.OpenPin(PedestrainLight.GreenSignal.Pin, PinMode.Output);
+        controller.OpenPin(PedestrainLight.Button.Pin, PinMode.Input);
+        controller.RegisterCallbackForPinValueChangedEvent(PedestrainLight.Button.Pin, PinEventTypes.Rising, PinChangeEvent);
+    }
+
+    #region IDisposable
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool isDisposing)
+    {
+        if(!isDisposed)
         {
-            switch (args.ChangeType)
+            if(isDisposing)
             {
-                case PinEventTypes.Falling:
-                  PedestrainLight.Button.IsPressed = false;
-                  break;
-                case PinEventTypes.Rising:
-                  PedestrainLight.Button.IsPressed = true;
-                  break;
-                case PinEventTypes.None:
-                default:
-                  PedestrainLight.Button.IsPressed = false;
-                  break;
+                controller.Dispose();
+                controller = null;
             }
-            controller.Write(PedestrainLight.GreenSignal.Pin, PinValue.High);
-            controller.Write(PedestrainLight.RedSignal.Pin, PinValue.Low);
+            isDisposed = true;
         }
+    }
+    #endregion
+
+    public virtual void PinChangeEvent(object sender, PinValueChangedEventArgs args)
+    {
+        switch (args.ChangeType)
+        {
+            case PinEventTypes.Falling:
+                PedestrainLight.Button.IsPressed = false;
+                break;
+            case PinEventTypes.Rising:
+                PedestrainLight.Button.IsPressed = true;
+                break;
+            case PinEventTypes.None:
+            default:
+                PedestrainLight.Button.IsPressed = false;
+                break;
+        }
+        controller.Write(PedestrainLight.GreenSignal.Pin, PinValue.High);
+        controller.Write(PedestrainLight.RedSignal.Pin, PinValue.Low);
     }
 }
