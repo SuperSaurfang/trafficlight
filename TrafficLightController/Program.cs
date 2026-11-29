@@ -12,6 +12,6 @@ Console.WriteLine("Welcome to traffic light controller");
 using var trafficLightController = new TrafficLightController(trafficLight, TrafficPhase.RedPhase);
 using var trafficLightController1 = new TrafficLightController(trafficLight1, TrafficPhase.RedYellowPhase);
 using var trafficLightController2 = new TrafficLightController(trafficLight2, TrafficPhase.YellowPhase);
-using var trafficLightController3 = new TrafficLightController(trafficLight3, TrafficPhase.RedPhase);
+using var trafficLightController3 = new TrafficLightController(trafficLight3, TrafficPhase.GreenPhase);
 Console.WriteLine("Traffic light initialized. Press any key to exit.");
 Console.ReadKey();
