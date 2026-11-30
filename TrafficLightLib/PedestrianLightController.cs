@@ -6,56 +6,34 @@ using TrafficLightLib.Helpers;
 
 namespace TrafficLightLib;
 
-public class PedestrianLightController : IDisposable
+public class PedestrianLightController
 {
     private PedestrainLight PedestrainLight { get; }
 
     public Guid ControllerGuid { get; }
 
-    private GpioController controller;
-    private bool isDisposed = false;
+    private readonly GpioControllerProvider _provider;
 
 
-    public PedestrianLightController(PedestrainLight pedestrainLight)
+    public PedestrianLightController(PedestrainLight pedestrainLight, GpioControllerProvider provider)
     {
         PedestrainLight = pedestrainLight;
         ControllerGuid = Guid.NewGuid();
-        controller = new GpioController();
+        _provider = provider;
         SetupPin();
 
-        controller.Write(PedestrainLight.RedSignal.Pin, PinValue.High);
-        controller.Write(PedestrainLight.GreenSignal.Pin, PinValue.Low);
+        _provider.GpioController.Write(PedestrainLight.RedSignal.Pin, PinValue.High);
+        _provider.GpioController.Write(PedestrainLight.GreenSignal.Pin, PinValue.Low);
     }
 
     protected void SetupPin()
     {
-        controller.OpenPin(PedestrainLight.RedSignal.Pin, PinMode.Output);
-        controller.OpenPin(PedestrainLight.GreenSignal.Pin, PinMode.Output);
-        controller.OpenPin(PedestrainLight.Button.Pin, PinMode.Input);
-        controller.RegisterCallbackForPinValueChangedEvent(PedestrainLight.Button.Pin, PinEventTypes.Rising, PinChangeEvent);
+        _provider.GpioController.OpenPin(PedestrainLight.RedSignal.Pin, PinMode.Output);
+        _provider.GpioController.OpenPin(PedestrainLight.GreenSignal.Pin, PinMode.Output);
+        _provider.GpioController.OpenPin(PedestrainLight.Button.Pin, PinMode.Input);
+        _provider.GpioController.RegisterCallbackForPinValueChangedEvent(PedestrainLight.Button.Pin, PinEventTypes.Rising, PinChangeEvent);
     }
-
-    #region IDisposable
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool isDisposing)
-    {
-        if(!isDisposed)
-        {
-            if(isDisposing)
-            {
-                controller.Dispose();
-                controller = null;
-            }
-            isDisposed = true;
-        }
-    }
-    #endregion
-
+    
     public virtual void PinChangeEvent(object sender, PinValueChangedEventArgs args)
     {
         switch (args.ChangeType)
@@ -68,7 +46,7 @@ public class PedestrianLightController : IDisposable
             default:
                 break;
         }
-        controller.Write(PedestrainLight.GreenSignal.Pin, PinValue.High);
-        controller.Write(PedestrainLight.RedSignal.Pin, PinValue.Low);
+        _provider.GpioController.Write(PedestrainLight.GreenSignal.Pin, PinValue.High);
+        _provider.GpioController.Write(PedestrainLight.RedSignal.Pin, PinValue.Low);
     }
 }

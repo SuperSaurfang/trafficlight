@@ -1,6 +1,7 @@
 namespace TrafficLightLib.Helpers;
 
-public enum SignalColor {
+public enum SignalColor 
+{
     Red,
     Yellow,
     Green,

@@ -1,17 +1,47 @@
 ﻿using System;
+using System.Threading;
 using TrafficLightLib;
 using TrafficLightLib.Helpers;
-
-var trafficLight = new TrafficLight(4, 3, 2);
-var trafficLight1 = new TrafficLight(18, 15, 14);
-var trafficLight2 = new TrafficLight(22, 27, 17);
-var trafficLight3 = new TrafficLight(11, 9, 10);
+var west = new TrafficLight(4, 3, 2);
+var north = new TrafficLight(18, 15, 14);
+var east = new TrafficLight(22, 27, 17);
+var south = new TrafficLight(11, 9, 10);
 
 Console.WriteLine("Welcome to traffic light controller");
 
-using var trafficLightController = new TrafficLightController(trafficLight, TrafficPhase.RedPhase);
-using var trafficLightController1 = new TrafficLightController(trafficLight1, TrafficPhase.RedYellowPhase);
-using var trafficLightController2 = new TrafficLightController(trafficLight2, TrafficPhase.YellowPhase);
-using var trafficLightController3 = new TrafficLightController(trafficLight3, TrafficPhase.GreenPhase);
-Console.WriteLine("Traffic light initialized. Press any key to exit.");
-Console.ReadKey();
+using var gpioControllerProvider = new GpioControllerProvider();
+using var cancellationTokenSource = new CancellationTokenSource();
+
+Console.CancelKeyPress += OnCancelKeyPress;
+
+var westTrafficLightController = new TrafficLightController(west, TrafficPhase.RedPhase, gpioControllerProvider);
+var northTrafficLightController = new TrafficLightController(north, TrafficPhase.RedPhase, gpioControllerProvider);
+var eastTrafficLightController = new TrafficLightController(east, TrafficPhase.RedPhase, gpioControllerProvider);
+var southTrafficLightController = new TrafficLightController(south, TrafficPhase.RedPhase, gpioControllerProvider);
+var northSouthPair = new TrafficlightControllerPair(northTrafficLightController, southTrafficLightController);
+var eastWestPair = new TrafficlightControllerPair(eastTrafficLightController, westTrafficLightController);
+var machine = new TrafficLightMachine(northSouthPair, eastWestPair);
+
+Console.WriteLine("Traffic light running. Press Ctrl+C to stop.");
+
+try
+{
+    await machine.RunAsync(cancellationTokenSource.Token);
+}
+catch (OperationCanceledException) when (cancellationTokenSource.IsCancellationRequested)
+{
+    Console.WriteLine("Traffic light stopped.");
+}
+finally
+{
+    Console.CancelKeyPress -= OnCancelKeyPress;
+}
+
+return;
+
+void OnCancelKeyPress(object sender, ConsoleCancelEventArgs eventArgs)
+{
+    eventArgs.Cancel = true;
+    cancellationTokenSource.Cancel();
+}
+

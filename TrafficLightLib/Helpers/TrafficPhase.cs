@@ -1,6 +1,7 @@
 namespace TrafficLightLib.Helpers;
 
-public enum TrafficPhase {
+public enum TrafficPhase 
+{
   RedPhase,
   RedYellowPhase,
   YellowPhase,

@@ -4,16 +4,15 @@ using TrafficLightLib.Helpers;
 
 namespace TrafficLightLib;
 
-public class TrafficLightController : IDisposable
+public class TrafficLightController
 {
-    private readonly GpioController _controller;
-    private bool _isDisposed;
+    private readonly GpioControllerProvider _provider;
 
     public TrafficLight TrafficLight { get; }
 
     public TrafficPhase CurrentPhase { get; private set; }
 
-    public TrafficLightController(TrafficLight trafficLight, TrafficPhase initialPhase)
+    public TrafficLightController(TrafficLight trafficLight, TrafficPhase initialPhase, GpioControllerProvider provider)
     {
         TrafficLight = trafficLight ?? throw new ArgumentNullException(nameof(trafficLight));
         if (!Enum.IsDefined(initialPhase))
@@ -21,51 +20,44 @@ public class TrafficLightController : IDisposable
             throw new ArgumentOutOfRangeException(nameof(initialPhase));
         }
 
-        _controller = new GpioController();
+        _provider = provider;
         SetupPins();
         SwitchPhase(initialPhase);
     }
 
     public void SwitchPhase(TrafficPhase trafficPhase)
     {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
-
-        var redValue = trafficPhase switch
+        switch (trafficPhase)
         {
-            TrafficPhase.RedPhase or TrafficPhase.RedYellowPhase => PinValue.High,
-            TrafficPhase.YellowPhase or TrafficPhase.GreenPhase => PinValue.Low,
-            _ => throw new ArgumentOutOfRangeException(nameof(trafficPhase))
-        };
-        var yellowValue = trafficPhase switch
-        {
-            TrafficPhase.RedYellowPhase or TrafficPhase.YellowPhase => PinValue.High,
-            TrafficPhase.RedPhase or TrafficPhase.GreenPhase => PinValue.Low,
-            _ => throw new ArgumentOutOfRangeException(nameof(trafficPhase))
-        };
-        var greenValue = trafficPhase == TrafficPhase.GreenPhase ? PinValue.High : PinValue.Low;
-
-        _controller.Write(TrafficLight.RedSignal.Pin, redValue);
-        _controller.Write(TrafficLight.YellowSignal.Pin, yellowValue);
-        _controller.Write(TrafficLight.GreenSignal.Pin, greenValue);
+            case  TrafficPhase.RedPhase:
+                _provider.GpioController.Write(TrafficLight.RedSignal.Pin, PinValue.High);
+                
+                _provider.GpioController.Write(TrafficLight.YellowSignal.Pin, PinValue.Low);
+                break;
+            case TrafficPhase.RedYellowPhase:
+                _provider.GpioController.Write(TrafficLight.YellowSignal.Pin, PinValue.High);
+                break;
+            case  TrafficPhase.GreenPhase:
+                _provider.GpioController.Write(TrafficLight.GreenSignal.Pin, PinValue.High);
+                
+                _provider.GpioController.Write(TrafficLight.YellowSignal.Pin, PinValue.Low);
+                _provider.GpioController.Write(TrafficLight.RedSignal.Pin, PinValue.Low);
+                break;
+            case  TrafficPhase.YellowPhase:
+                _provider.GpioController.Write(TrafficLight.YellowSignal.Pin, PinValue.High);
+                
+                _provider.GpioController.Write(TrafficLight.GreenSignal.Pin, PinValue.Low);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(trafficPhase), trafficPhase, null);
+        }
         CurrentPhase = trafficPhase;
     }
 
     private void SetupPins()
     {
-        _controller.OpenPin(TrafficLight.RedSignal.Pin, PinMode.Output);
-        _controller.OpenPin(TrafficLight.YellowSignal.Pin, PinMode.Output);
-        _controller.OpenPin(TrafficLight.GreenSignal.Pin, PinMode.Output);
-    }
-
-    public void Dispose()
-    {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        _controller.Dispose();
-        _isDisposed = true;
-        GC.SuppressFinalize(this);
+        _provider.GpioController.OpenPin(TrafficLight.RedSignal.Pin, PinMode.Output);
+        _provider.GpioController.OpenPin(TrafficLight.YellowSignal.Pin, PinMode.Output);
+        _provider.GpioController.OpenPin(TrafficLight.GreenSignal.Pin, PinMode.Output);
     }
 }
