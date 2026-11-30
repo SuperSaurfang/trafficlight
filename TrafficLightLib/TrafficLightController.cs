@@ -54,6 +54,13 @@ public class TrafficLightController
         CurrentPhase = trafficPhase;
     }
 
+    public void SwitchOff()
+    {
+        _provider.GpioController.Write(TrafficLight.RedSignal.Pin, PinValue.Low);
+        _provider.GpioController.Write(TrafficLight.YellowSignal.Pin, PinValue.Low);
+        _provider.GpioController.Write(TrafficLight.GreenSignal.Pin, PinValue.Low);
+    }
+
     private void SetupPins()
     {
         _provider.GpioController.OpenPin(TrafficLight.RedSignal.Pin, PinMode.Output);

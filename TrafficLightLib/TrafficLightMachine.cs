@@ -50,15 +50,14 @@ public class TrafficLightMachine
         }
         finally
         {
-            SetAllRed();
+            SwitchOffAllLights();
         }
     }
 
-    private void SetAllRed()
+    private void SwitchOffAllLights()
     {
-        _northSouth.SwitchPhase(TrafficPhase.RedPhase);
-        _eastWest.SwitchPhase(TrafficPhase.RedPhase);
-        CurrentState = new RedPhaseState(CurrentState.ActiveTrafficLight);
+        _northSouth.SwitchOff();
+        _eastWest.SwitchOff();
     }
 
     private void ApplyState(PhaseState state)

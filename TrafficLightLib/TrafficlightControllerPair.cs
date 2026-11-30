@@ -19,5 +19,11 @@ public class TrafficlightControllerPair
         LightController1.SwitchPhase(newPhase);
         LightController2.SwitchPhase(newPhase);
     }
+
+    public void SwitchOff()
+    {
+        LightController1.SwitchOff();
+        LightController2.SwitchOff();
+    }
     
 }
