@@ -9,42 +9,59 @@ public class TrafficLightMachine
 {
     private static readonly TimeSpan GreenDuration = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan YellowDuration = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan RedDuration = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan RedDuration = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan RedYellowDuration = TimeSpan.FromSeconds(2);
 
     private readonly TrafficlightControllerPair _northSouth;
     private readonly TrafficlightControllerPair _eastWest;
 
-    public PhaseState CurrentState { get; private set; } = new GreenPhaseState(ActiveTrafficLight.NorthSouth);
+    public event EventHandler<TrafficLightStatusMessageArgs> StatusMessage;
+
+    public TrafficPhase CurrentPhase { get; private set; } = TrafficPhase.GreenPhase;
+    public ActiveTrafficLight ActivePair { get; private set; } = ActiveTrafficLight.NorthSouth;
 
     public TrafficLightMachine(TrafficlightControllerPair northSouth, TrafficlightControllerPair eastWest)
     {
         _northSouth = northSouth ?? throw new ArgumentNullException(nameof(northSouth));
         _eastWest = eastWest ?? throw new ArgumentNullException(nameof(eastWest));
-        ApplyState(CurrentState);
+        ApplyPhase();
     }
 
     public void Next()
     {
-        CurrentState = CurrentState switch
+        switch (CurrentPhase)
         {
-            GreenPhaseState state => new YellowPhaseState(state.ActiveTrafficLight),
-            YellowPhaseState state => new RedPhaseState(state.ActiveTrafficLight),
-            RedPhaseState state => new RedYellowPhase(GetOpposite(state.ActiveTrafficLight)),
-            RedYellowPhase state => new GreenPhaseState(state.ActiveTrafficLight),
-            _ => throw new InvalidOperationException($"Unsupported traffic light state: {CurrentState.GetType().Name}.")
-        };
+            case TrafficPhase.GreenPhase:
+                CurrentPhase = TrafficPhase.YellowPhase;
+                break;
+            case TrafficPhase.YellowPhase:
+                CurrentPhase = TrafficPhase.RedPhase;
+                break;
+            case TrafficPhase.RedPhase:
+                CurrentPhase = TrafficPhase.RedYellowPhase;
+                ActivePair = GetOpposite(ActivePair);
+                break;
+            case TrafficPhase.RedYellowPhase:
+                CurrentPhase = TrafficPhase.GreenPhase;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(CurrentPhase), CurrentPhase, null);
+        }
 
-        ApplyState(CurrentState);
+        ApplyPhase();
+        PublishStatusMessage();
     }
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            PublishStatusMessage();
+
             while (true)
             {
-                await Task.Delay(GetCurrentStateDuration(), cancellationToken).ConfigureAwait(false);
+                await Task.Delay(GetCurrentPhaseDuration(), cancellationToken).ConfigureAwait(false);
                 Next();
             }
         }
@@ -60,33 +77,75 @@ public class TrafficLightMachine
         _eastWest.SwitchOff();
     }
 
-    private void ApplyState(PhaseState state)
+    private void ApplyPhase()
     {
-        switch (state.ActiveTrafficLight)
+        switch (CurrentPhase)
         {
-            case ActiveTrafficLight.NorthSouth:
-                _northSouth.SwitchPhase(state.MainPhase);
-                _eastWest.SwitchPhase(state.CounterPart);
+            case TrafficPhase.GreenPhase:
+            case TrafficPhase.YellowPhase:
+            case TrafficPhase.RedYellowPhase:
+                GetActivePair().SwitchPhase(CurrentPhase);
+                GetOtherPair().SwitchPhase(TrafficPhase.RedPhase);
                 break;
-            case ActiveTrafficLight.EastWest:
-                _eastWest.SwitchPhase(state.MainPhase);
-                _northSouth.SwitchPhase(state.CounterPart);
+            case TrafficPhase.RedPhase:
+                _northSouth.SwitchPhase(TrafficPhase.RedPhase);
+                _eastWest.SwitchPhase(TrafficPhase.RedPhase);
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(state), state.ActiveTrafficLight, null);
+                throw new ArgumentOutOfRangeException(nameof(CurrentPhase), CurrentPhase, null);
         }
     }
 
-    private TimeSpan GetCurrentStateDuration()
+    private TimeSpan GetCurrentPhaseDuration()
     {
-        return CurrentState switch
+        return CurrentPhase switch
         {
-            GreenPhaseState => GreenDuration,
-            YellowPhaseState => YellowDuration,
-            RedPhaseState => RedDuration,
-            RedYellowPhase => RedYellowDuration,
-            _ => throw new InvalidOperationException($"Unsupported traffic light state: {CurrentState.GetType().Name}.")
+            TrafficPhase.GreenPhase => GreenDuration,
+            TrafficPhase.YellowPhase => YellowDuration,
+            TrafficPhase.RedPhase => RedDuration,
+            TrafficPhase.RedYellowPhase => RedYellowDuration,
+            _ => throw new ArgumentOutOfRangeException(nameof(CurrentPhase), CurrentPhase, null)
         };
+    }
+
+    private TrafficlightControllerPair GetActivePair()
+    {
+        return ActivePair switch
+        {
+            ActiveTrafficLight.NorthSouth => _northSouth,
+            ActiveTrafficLight.EastWest => _eastWest,
+            _ => throw new ArgumentOutOfRangeException(nameof(ActivePair), ActivePair, null)
+        };
+    }
+
+    private TrafficlightControllerPair GetOtherPair()
+    {
+        return ActivePair switch
+        {
+            ActiveTrafficLight.NorthSouth => _eastWest,
+            ActiveTrafficLight.EastWest => _northSouth,
+            _ => throw new ArgumentOutOfRangeException(nameof(ActivePair), ActivePair, null)
+        };
+    }
+
+    private void PublishStatusMessage()
+    {
+        var northSouthPhase = TrafficPhase.RedPhase;
+        var eastWestPhase = TrafficPhase.RedPhase;
+        if (CurrentPhase != TrafficPhase.RedPhase)
+        {
+            if (ActivePair == ActiveTrafficLight.NorthSouth)
+            {
+                northSouthPhase = CurrentPhase;
+            }
+            else
+            {
+                eastWestPhase = CurrentPhase;
+            }
+        }
+
+        var message = $"North/South: {northSouthPhase}, East/West: {eastWestPhase}";
+        StatusMessage?.Invoke(this, new TrafficLightStatusMessageArgs(message, CurrentPhase));
     }
 
     private static ActiveTrafficLight GetOpposite(ActiveTrafficLight activeTrafficLight)

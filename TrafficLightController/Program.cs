@@ -11,9 +11,6 @@ Console.WriteLine("Welcome to traffic light controller");
 
 using var gpioControllerProvider = new GpioControllerProvider();
 using var cancellationTokenSource = new CancellationTokenSource();
-
-Console.CancelKeyPress += OnCancelKeyPress;
-
 var westTrafficLightController = new TrafficLightController(west, TrafficPhase.RedPhase, gpioControllerProvider);
 var northTrafficLightController = new TrafficLightController(north, TrafficPhase.RedPhase, gpioControllerProvider);
 var eastTrafficLightController = new TrafficLightController(east, TrafficPhase.RedPhase, gpioControllerProvider);
@@ -21,6 +18,8 @@ var southTrafficLightController = new TrafficLightController(south, TrafficPhase
 var northSouthPair = new TrafficlightControllerPair(northTrafficLightController, southTrafficLightController);
 var eastWestPair = new TrafficlightControllerPair(eastTrafficLightController, westTrafficLightController);
 var machine = new TrafficLightMachine(northSouthPair, eastWestPair);
+machine.StatusMessage += OnStatusMessage;
+Console.CancelKeyPress += OnCancelKeyPress;
 
 Console.WriteLine("Traffic light running. Press Ctrl+C to stop.");
 
@@ -34,6 +33,7 @@ catch (OperationCanceledException) when (cancellationTokenSource.IsCancellationR
 }
 finally
 {
+    machine.StatusMessage -= OnStatusMessage;
     Console.CancelKeyPress -= OnCancelKeyPress;
 }
 
@@ -43,5 +43,10 @@ void OnCancelKeyPress(object sender, ConsoleCancelEventArgs eventArgs)
 {
     eventArgs.Cancel = true;
     cancellationTokenSource.Cancel();
+}
+
+void OnStatusMessage(object sender, TrafficLightStatusMessageArgs eventArgs)
+{
+    Console.WriteLine(eventArgs.Message);
 }
 
