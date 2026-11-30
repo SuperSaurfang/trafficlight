@@ -27,6 +27,9 @@ public class TrafficLightController
 
     public void SwitchPhase(TrafficPhase trafficPhase)
     {
+        //Nothing do to if traffic phase is already current phase, to reduce write operations on gpio controller
+        if (CurrentPhase == trafficPhase) return;
+        
         switch (trafficPhase)
         {
             case  TrafficPhase.RedPhase:
